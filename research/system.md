@@ -1,49 +1,63 @@
 # How one bot got picked
 
-On 29 December the strategy that traded was tied for 40th in development. I had eight places on the shortlist. Here’s how it got one.
+On 29 December the coordinator replaced one of its nominees. I pulled up the backtests for the two versions, `V076` and `V066`. All [nine window scores](../data/selection/development.csv) matched, down to the last decimal.
 
-![Two teams study the same history, then exchange code and results. The controller freezes the shortlist at minute 52 and runs the final test.](../figures/pipeline.png)
+The difference was what the bots would do if the news feed went quiet.
 
-## Start · What the agents could see
+![Two teams start with the same prices and news, share their work after 20 minutes and send eight programs to a sealed test. One trades in the simulator.](../figures/pipeline.png)
 
-I put prices and news on the same clock. A story published after Friday’s close could first affect a trade once the feed had delivered it and the market was open again. I kept the last 170 trading days of history out of every research tool.
+## Before the first backtest
 
-The 24 agents that day included 18 researchers, two reviewers, a coordinator and three support roles. Each team had seven researchers free to pursue any idea. An eighth looked for variables that worked only in combination. The ninth tried to infer the market’s rules and devise a test that could prove that explanation wrong.
+I kept the last 170 trading days of the supplied history out of the research tools. This was my holdout. The simulator would open on a further stretch of unseen market after the hour was up.
 
-## Research · From an idea to a program
+I assigned one agent to align prices and news on the same clock. A story published overnight could affect an order only once the feed had delivered it and the market was open.
 
-Each agent had a private Python workspace. It could probe a hypothesis, save a version and queue a full backtest while it worked on the next one. My controller saved the source, settings and seed. A failed rewrite couldn’t erase a working submission.
+I split 18 researchers between two teams. In each, seven could pursue any idea, one looked for variables that mattered only in combination, and one tried to infer the market’s rules.
 
-| Function | What the researcher wrote |
-| --- | --- |
-| `fit(history)` | Learn from the available history and store the state needed to trade. |
-| `on_bar(observation)` | Update the state as prices and news arrive. |
-| `target_position(account)` | Choose how many lots to hold. |
+Each researcher wrote three Python functions in a private workspace. `fit(history)` learned from past observations, `on_bar(observation)` updated the bot’s state and `target_position(account)` chose how many lots to hold.
 
-For each test I fitted the strategy on the history available at that point, then traded the next window. I moved the cutoff forward and repeated the process, charging costs on each change in position. A second pass delayed every order by one bar.
+In the previous round I kept finding programs that always asked for zero lots. The quick data preview showed only a few rows, but inside `fit` an agent could inspect the entire development history. Writing a dummy bot was a convenient way to ask a question about the data.
 
-![The training history grows at each test. The final block stays hidden until the shortlist is fixed.](../figures/windows.png)
+On 29 December the agents could use a new tool, `explore`, to run that analysis directly. An extra worker could start interactive jobs even when all three validators were busy. Researchers went from hundreds of those zero-position probes to four.
 
-The data engineer handled unfamiliar file formats. A field engineer could repair a broken submission and send it back through validation. The director took over unresolved incidents.
+## Testing a submission
 
-## Minute 20 · Peer review
+The controller saved the source, settings and seed together. Researchers could submit a version and work on the next one without risking a working bot.
 
-The boards opened. Researchers could inspect the other team’s programs, rerun them and send back a counterexample. Each team’s reviewer switched sides. A veto required agreement between the reviewer and the coordinator.
+For each [walk-forward test](../src/mfs/validation/walk_forward.py) I fitted the bot on the history available at the cutoff and traded the next window, charging costs on every position change. Then I advanced the cutoff and fitted it again.
 
-## Minute 52 · Eight finalists
+![The final three development windows. Each fit uses only earlier history. The holdout and competition market follow all nine tests.](../figures/windows.png)
 
-Each team got three places for its best distinct versions. The coordinator could nominate two more from anywhere in the archive. The controller filled unused places by score and froze the list before opening the hidden history.
+The mean of nine scores determined the development ranking. A second pass delayed every order by one bar to check how much the strategy depended on timing.
 
-![Development rank on the left and holdout rank on the right. A nominee tied for 40th won. The other nominee came last.](../figures/shortlist.svg)
+## Minute 20 · The boards open
 
-I ran each finalist once on the hidden history. Then I resampled five-day blocks of returns and trade counts, drawing the same blocks for every bot. This **paired block bootstrap** let me compare them in samples where a particularly good week might repeat or disappear.
+The [access rules](../src/mfs/collaboration/access.py) now let researchers inspect the other team’s submissions. Each reviewer began checking the other side’s code. Excluding a version required the [coordinator and a reviewer to agree on the evidence](../src/mfs/selection/votes.py).
 
-In each sample I calculated Sharpe after costs and penalised too few trades. The highest average score won. The coordinator’s two picks finished first and last. The development leader came seventh.
+Two nominations gave the coordinator room to consider a risk that the average score might hide. That day, several leaders depended on one news pattern. It had nearly disappeared in the latest window. One author proposed reducing exposure as the evidence weakened. Another proposed leaving the trade out altogether. The coordinator provisionally nominated both.
 
-[Reproduce the shortlist and all eight final scores](reproduction.md) from the published summaries.
+## Minute 30 · Same scores, different code
 
-## Market open · Python takes over
+The first nominee, `V076`, treated the absence of a particular headline as information. The field engineer checked the feed code and found that it silently discarded malformed messages. If the entire batch was empty, the bot could mistake a data problem for a trading signal.
 
-The selected program traded without model calls. The runner checked the account, sized each order and recorded fills. When the bot asked for nine lots under a five-lot order limit, the runner bought five, checked the fill and bought the remaining four on the next update.
+A reviewer flagged the affected versions on the board. The author submitted `V066`, which skipped that trade on an empty feed. The coordinator read the revision, checked that the two versions had taken identical positions throughout the development tests and switched the nomination.
 
-[Back to MFS](../README.md) · [The score experiment](experiments.md)
+At that point `V066` was tied for 17th. As other submissions finished validation, it slipped to joint 40th without its score changing.
+
+## Minute 52 · The shortlist freezes
+
+The [selector](../src/mfs/selection/shortlist.py) took the three highest-scoring distinct programs from each team. The coordinator’s final picks, `V066` and `V010`, filled the last two places. Only then did the controller open the holdout.
+
+I wanted to know how much the ranking depended on a handful of good weeks. I ran each finalist once and split its returns and trade counts into five-day blocks. I sampled weeks with replacement. If an unusually profitable week came up twice, every bot faced it twice.
+
+The controller chose the highest average score over 1,000 draws. Each score used Sharpe after costs and penalised too few trades.
+
+![V066 won the holdout, V010 finished last and the development leader V041 placed seventh.](../figures/shortlist.svg)
+
+**V066 won.** The other nominee finished last and the development leader came seventh. I can trace how the fix got `V066` nominated. I can’t tell whether it improved the holdout result because `V076` never ran on those weeks.
+
+## Market open
+
+The selected Python program traded without model calls. At one point it requested nine lots under a five-lot order limit. The runner bought five, checked the fill and bought the remaining four on the next update.
+
+[Replay the eight-way decision](reproduction.md) · [How the teams evolved](evolution.md) · [Back to MFS](../README.md)

@@ -1,39 +1,50 @@
-# What did the agents learn from each other?
+# What did the leaderboard change?
 
-A high score made a program easy to find. I wanted to know what the agents would read if I took the scores away.
+On 26 December I traced a [news signal](evolution.md) into the bot that traded. Its author had opened a colleague’s program just after that colleague checked whether the effect survived a change in volatility. The program was also leading the board.
 
-## I hid one column
+The log told me which file the agent opened. To isolate the effect of the score, I had to give another agent the same choice.
 
-I built 30 tasks from six archived rounds. Each agent had ten minutes, a starting strategy and a shuffled list of anonymous programs. I ran all 30 tasks twice with GPT-6.3 Astra and repeated ten pairs with Claude Opus 5.6. Within each pair the model, code, list order and tools stayed the same. I showed backtest scores in one session and hid them in the other.
+## The same list, with one column blank
 
-![In 40 pairs, agents opened the highest-scoring program first 39 times with scores and four times without. In those four cases the leader occupied row one.](../figures/attention.png)
+I reconstructed 30 moments in six rounds where a researcher had a working bot and had yet to open a peer’s source. I froze the discussion and the programs at that point. Nobody else could reply or submit more code.
 
-Each column is a pair. The pale bands mark the four cases where the leader happened to occupy the first row.
+For each case, two fresh sessions of the same model got the same brief, starting bot and ten minutes to improve it. Both saw the same shuffled list of anonymous programs. One saw the real peer scores. The other saw blank cells. I randomised which session ran first.
 
-With scores visible, agents opened the leader first in **39 of 40** sessions. Without scores, they did it **four times**. All four were in the shaded columns.
+Before the study I decided to count how often the first file opened belonged to the leader. I counted a session with no successful read as a miss. Running a peer’s program without opening its code was a separate action.
 
-The surprise was what replaced the scores. Of the 33 agents that opened a peer’s code with scores hidden, **32 started at row one**. I noticed this while reviewing the logs. Hiding the scores had left another cue in plain sight.
+Look at [task 3](../data/opening_choices.csv). The leader was in row 18. Both GPT-6.3 Astra and Claude Opus 5.6 started there with scores visible. Both started at row one when I hid them.
 
-How far did that influence travel? In the main study’s 20 Astra sessions with scores visible, five agents explicitly copied the leader’s code. Only two final versions still descended from that copy. The version history can miss ideas rewritten by hand.
+I ran Astra on all 30 tasks and Opus on ten of them. The [figure](../README.md) pools the pilot, main study and replication. In the main study alone, Astra opened the leader first in 19 of 20 sessions with scores and two of 20 without.
 
-## GPT-6.3 Astra and Claude Opus 5.6
+I checked row position only after seeing the results. Whenever the leader was below row one and I hid the scores, nobody opened it first.
 
-In the shared-board round, I gave both models the same six research roles. Astra posted more findings in every role pair. Opus received more distinct findings from peers in every pair. A board entry counted as received when a tool returned it to the agent. I could see that exchange even when it left no trace in the code.
+## How much survived the edits?
 
-In the score experiment, ten tasks had runs from both models. Two score settings per task gave me 20 matched comparisons.
+In five of the 20 main sessions with scores visible, the researcher explicitly copied the leader. I could trace the copy into just two final submissions. Version history misses ideas rewritten by hand.
 
-| What I counted | GPT-6.3 Astra | Claude Opus 5.6 |
+I replayed each pair’s submissions on the recorded market. Showing scores steered the first read quite reliably. Its effect on profit was harder to call. The bot built with scores visible earned more in 12 of the 20 pairs, yet a few large losses pulled the mean difference below zero.
+
+## Could I use the scores to pick a model?
+
+I could also compare the two models by holding score visibility fixed. Each shared task gave me two comparisons, one with the column visible and one with it hidden.
+
+| Which bot came out ahead? | GPT-6.3 Astra | Claude Opus 5.6 |
 | --- | ---: | ---: |
-| Sessions that directly replayed a peer’s program | 0 | 10 |
-| Higher development score | 20 | 0 |
-| Higher profit on the recorded market | 7 | 13 |
+| On the development score the agent could optimise | 20 | 0 |
+| On profit after costs in the recorded market | 7 | 13 |
 
-If I’d judged the models by the score my agents saw, I’d have picked Astra every time. Its advantage carried over to only seven replays. These are ten reused tasks, and two Opus sessions fell back to the starting bot. I wouldn’t use this sample to rank the models.
+I’d have picked Astra every time from the backtests alone. I’d also be wary of taking the replay results as a model ranking. There were only [ten shared tasks](../data/matched_sessions.csv). Opus waited longer for validation in the replication, and two Opus sessions ended with the starting bot.
 
-## Could the agents learn the test?
+## Could a team learn the weeks I used to judge it?
 
-I split the development weeks in two and gave two groups of three GPT-6.3 Astra agents the same research history. Each group could see evaluation results on a different half. I saved their choices at minutes 10 and 50 and scored both snapshots on both halves.
+The development and trading periods came from different dates. A change in the market could explain why a gain disappeared. I wanted to check for the same problem within a single period.
 
-Both groups improved on the hidden weeks, but each improved much more on its own visible weeks. That gap gave me a reason to keep the final test sealed. The pilot leaves open how much of the gain came from simply having another 40 minutes to search.
+In a separate pilot, two teams of three Astra agents started from the same training history. I paired adjacent validation weeks and randomly assigned one week of each pair to each team. A team saw aggregate results only on its own weeks.
 
-[Back to MFS](../README.md) · [Reproduce the counts](evidence.md)
+I saved each team’s baseline before feedback at minute 10 and its choice at minute 50. Then I scored [both versions on both sets of weeks](../data/feedback.csv).
+
+Both teams improved on the hidden weeks. **Each made its larger gain on the weeks it could query**, even though those were opposite halves of the same period.
+
+That’s consistent with the teams adapting to the feedback. Both also had another 40 minutes to work. I had no group searching for the same length of time without feedback, so I couldn’t isolate its contribution to the gains on hidden weeks.
+
+[How I kept the final test separate](system.md) · [Check the counts](evidence.md) · [Back to MFS](../README.md)

@@ -1,46 +1,46 @@
 # MFS · Multi-agent trading research
 
-I entered the Munich Quant Championship solo. Each round gave me one hour to turn prices and news from an unfamiliar market into a trading bot.
+I entered the 2026 Munich Quant Championship solo. Each round gave me an hour to build a trading bot for a market I’d never seen.
 
-I built a Python controller for an autonomous team of up to **24 LLM researchers**. They wrote trading strategies, backtested them and reviewed each other’s code in parallel. The controller tested the finalists on unseen data and picked one bot to trade in the simulator.
+I built a Python controller that ran **up to 24 research agents in parallel**. They had 52 minutes to study prices and news, write strategies and test each other’s ideas. The controller then evaluated eight finalists on history I’d kept hidden and picked one to trade in the simulator.
 
-**When should the agents talk?** In the practice round, six researchers reported the same pattern before any of them saw a similar post. Later, one agent’s extension made it into five bots.
+In the practice round, six researchers reported the same news pattern before any of them received a matching post from a peer. Later, one researcher shared an extension that made it into five bots.
 
-For the last three rounds I split the researchers into two teams. Each had a private board for 20 minutes. Then I let them compare notes.
+## Whose code would you open first?
 
-![On 29 December, 18 researchers started in two groups. Once the boards opened, 14 read code from the other team.](figures/network.png)
+I used backtest scores to shortlist bots. By putting those scores on the message board, was I also deciding which ideas got a second look?
 
-*Each dot is a researcher. A line means one opened the other’s code. Both panels come from the access logs.*
+On 26 December an agent picked up a signal from a colleague’s program. The author had posted a test of the idea and was leading the board. I wanted to leave the evidence in place and hide the score.
 
-[How the teams evolved](research/evolution.md) · [The selection pipeline](research/system.md) · [GPT-6.3 Astra, Claude Opus 5.6 and backtest scores](research/experiments.md) · [Explore the logs](research/evidence.md)
+I took tasks from six archived rounds and ran 40 pairs of ten-minute sessions with GPT-6.3 Astra and Claude Opus 5.6. I kept the model, starting bot, discussion and shuffled list of programs fixed within each pair. Only one session showed the scores.
 
-Across [14 scored simulations](data/rounds.csv), mean per-round Sharpe rose from **0.49** in the first week to **3.54** in the second. The markets changed too.
+![With scores visible the agent opened the leader first in 39 of 40 sessions. With scores hidden it did so in four.](figures/attention.png)
 
-## Reproduce the experiments
+Agents opened the leader first **39 times with scores visible and four times with scores hidden**. In all four, the shuffle had put the leader in row one.
 
-On 29 December, a bot tied for **40th out of 130** in development won the final test. The backtest leader finished seventh. You can reconstruct how both made the shortlist and follow all eight finalists through the same 1,000 bootstrap draws.
+I went back through the logs. With scores hidden, **32 of the 33 agents who opened a file started at row one**.
+
+[What made it into the final bots?](research/experiments.md)
+
+## Two teams, then one board
+
+Hiding the scores would still leave every researcher looking at the same first row. In the last three rounds I gave each team its own board, scores included. After 20 minutes I opened both boards so the teams could test each other’s ideas.
+
+![On 29 December, 14 of 18 researchers opened code from the other team after the boards merged.](figures/network.png)
+
+*Each dot is a researcher. A line means one opened the other’s code. [Explore both layouts minute by minute](explorer.html).*
+
+At minute 52, a single ranking could still have shut one team out of the final test. I reserved three spots for each team and gave the coordinator two nominations. On 29 December those two picks finished first and last on the hidden history.
+
+[How the teams evolved](research/evolution.md) · [How one bot got picked](research/system.md)
+
+## Run it locally
+
+I extracted the [message board](src/mfs/collaboration/board.py), [walk-forward tests](src/mfs/validation/walk_forward.py) and [selector](src/mfs/selection) from the 29 December build.
 
 ```sh
 python3 experiments/analyse.py
 python3 experiments/reproduce_selection.py
 ```
 
-The first command needs only Python 3.10+. The second also needs NumPy. Both run offline. Open [explorer.html](explorer.html) locally to follow the agents’ code reads minute by minute.
-
-## Inside the controller
-
-| Question | Implementation |
-| --- | --- |
-| What could a researcher see before the boards opened? | [SQLite board](src/mfs/collaboration/board.py) · [Access rules](src/mfs/collaboration/access.py) |
-| Could a strategy see the window it would trade? | [Walk-forward evaluation](src/mfs/validation/walk_forward.py) |
-| How did a nominee get past the leaders? | [Team quotas and nominations](src/mfs/selection/shortlist.py) · [Reviewer votes](src/mfs/selection/votes.py) |
-| How did every bot get the same sampled weeks? | [Paired block bootstrap](src/mfs/selection/bootstrap.py) · [Replay from block totals](src/mfs/selection/blocks.py) |
-
-I extracted these components from S014, the build I ran on 29 December. The [replay notes](research/reproduction.md) explain the changes and which results can be checked from the public data.
-
-Run the [test suite](tests) from the repository root in a virtual environment.
-
-```sh
-python3 -m pip install .
-python3 -m unittest discover -s tests
-```
+The first script checks the [published observations](research/evidence.md) with Python 3.10+. The second needs NumPy and [replays the selection](research/reproduction.md) from 130 scored programs and two recorded nominations. Both run offline.

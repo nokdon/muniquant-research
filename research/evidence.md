@@ -1,31 +1,34 @@
-# Follow the code reads
+# Reading the research logs
 
-Open [explorer.html](../explorer.html) locally to inspect two rounds minute by minute. Or run the following command from the repository root to reproduce the counts in the research notes. The explorer works offline. The count script uses the Python standard library.
+Open [explorer.html](../explorer.html) locally and select **29 Dec · Two teams**. Move the clock from minute 20 to minute 21 and select **B7**. The first cross-team link is easy to miss in the full graph.
+
+In the [source requests](../data/two_rooms.csv), B7 opens A7’s code twice. A9 then opens B7’s. The graph draws one line per pair, even if a researcher makes several requests. A line alone can’t tell you which way an idea travelled.
+
+## Check the observations
+
+Run this from the repository root with Python 3.10 or later. It reads the published tables using only the standard library.
 
 ```sh
 python3 experiments/analyse.py
 ```
 
-## Two layouts
+| To check | Start with | What to look for |
+| --- | --- | --- |
+| Could a matching post have reached any author before all six reported the practice signal? | [Practice](../data/practice.csv) | Compare the latest post with the earliest delivery. Both clocks start at the first report. |
+| Did the teams exchange code once they could? | [27 December](../data/three_rooms.csv) and [29 December](../data/two_rooms.csv) | Compare the first letter of the reader and author IDs. Count each reader once after minute 20. |
+| Which model posted more in the same role? | [Matched roles](../data/model_roles.csv) | Pair rows by role. A delivery means the board returned a peer’s finding to an agent. |
+| Did the agent open the leader first? | [Opening choices](../data/opening_choices.csv) | Compare each first read with the leader’s row. A blank means no code opened. |
+| Did the backtest and recorded market favour the same model? | [Matched sessions](../data/matched_sessions.csv) | Match both the task and the score setting. A fallback kept the starting program. |
+| Did gains carry over to hidden weeks? | [Feedback pilot](../data/feedback.csv) | Subtract minute 10 from minute 50 within each team and each set of weeks. The teams saw opposite halves. |
 
-| Challenge | Researchers | Cross-team reads, minutes 1–20 | Cross-team reads, minutes 21–52 | Readers who crossed teams |
-| --- | ---: | ---: | ---: | ---: |
-| 27 Dec | 3 teams of 8 | 0 | 125 | 24 of 24 |
-| 29 Dec | 2 teams of 9 | 0 | 70 | 14 of 18 |
+The network files cover successful requests for another researcher’s source up to the freeze. I matched each version to its author. Within each team, researchers 1–6 used GPT-6.3 Astra and the others used Claude Opus 5.6. Selecting a dot shows incoming and outgoing requests separately.
 
-These were different markets. A read shows access to code. Establishing that an agent used an idea also took a review of messages and later revisions.
+## Where the public record ends
 
-## What’s in the files
+The [analysis script](../experiments/analyse.py) also averages the [14 reported Sharpe ratios](../data/rounds.csv) in two groups of seven, weighting each round equally.
 
-- [Three teams](../data/three_rooms.csv) and [two teams](../data/two_rooms.csv) contain one row per successful request for another researcher’s source before the shortlist froze. I matched the requested version to its saved author. The letter identifies the team. In each team the first six researchers used GPT-6.3 Astra and the rest used Claude Opus 5.6. Minutes start at 1. Repeated reads count separately in the table. The diagrams draw each pair once per panel, in either direction.
-- [Practice](../data/practice.csv) gives elapsed seconds from the first report of one pattern. The second timestamp is each author’s first logged receipt of a peer’s post about that pattern.
-- [Shared board](../data/model_roles.csv) compares four open research roles and two specialist roles. Deliveries count distinct public findings returned per recipient, excluding their own. An agent can open the same program more than once.
-- [First choices](../data/opening_choices.csv) has one row per task and model. The program list stayed in the same shuffled order across the pair. The ten tasks that appear twice have one pair per model. A blank means no successful peer code read. Direct replay requests are a separate operation. The row-one observation came after I inspected the data.
-- [Matched sessions](../data/matched_sessions.csv) covers the ten shared tasks in both score settings. A replay flag records a direct request to run a peer’s program. A fallback means the starting program stood as the final submission. Each comparison concerns one recorded market.
-- [Feedback pilot](../data/feedback.csv) contains raw Sharpe for two snapshots of each group’s choice. Group A saw scores on the weeks hidden from Group B and vice versa. These are development tests, separate from the competition results.
-- [Scored rounds](../data/rounds.csv) give the displayed, rounded Sharpe for each date. The two weekly means give every round equal weight.
-- [Selection inputs](../data/selection) contain the window scores and block totals for the [29 December replay](reproduction.md).
+I used the original messages, version histories and market replays to trace copies and edits, compare the six revisions on 23 December, check how showing scores affected profit and reconstruct the nomination change on 29 December. Those records stay private, along with the trading strategies and prompts.
 
-[The analysis script](../experiments/analyse.py) works from the derived observations. The trading programs, prompts, market archives and original agent logs stay private. The tables reproduce the counts, while the case studies also draw on my review of the private records.
+For the final selection I could publish enough to check the decision itself. The [replay](reproduction.md) starts from the scores and nominations recorded before anyone opened the holdout.
 
-[Back to MFS](../README.md) · [Read the experiments](experiments.md)
+[Back to MFS](../README.md) · [The leaderboard experiment](experiments.md)
