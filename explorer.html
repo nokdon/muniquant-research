@@ -1,0 +1,111 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MFS · Agent network</title>
+<style>body{background:#fff;color:#18202a;max-width:865px;padding:1.4em;margin:auto;font:16px/1.5 "Times New Roman","Nimbus Roman","Liberation Serif",Times,serif}h1{font-size:clamp(23px,3vw,30px);margin:0 0 8px}p{margin:0 0 16px}footer{color:#536171;font-size:14px}@media(max-width:640px){body{padding:14px 10px;font-size:14px}}
+.lab{--text:#18202a;--fade:#536171;--light:#bec9d5;--sea:#166d5d;--blue:#245889;--orange:#ac5333;font:16px/1.5 "Times New Roman","Nimbus Roman","Liberation Serif",Times,serif;background:#fff;color:var(--text);border:1.3px dashed #808997;border-radius:14px;padding:20px;margin-bottom:22px}
+.lab *{box-sizing:border-box}.lab .topline,.lab .strip,.lab .key{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lab .topline{padding-bottom:14px;border-bottom:1px solid var(--light)}
+.lab .seg{display:flex;gap:5px;flex-wrap:wrap}
+.lab button{font:inherit;font-weight:600;background:white;color:var(--text);border:1px solid var(--light);border-radius:5px;padding:6px 11px;cursor:pointer;font-size:15px}
+.lab button:hover{background:#f2f6fb}.lab button[aria-pressed=true]{background:#e2eefb;color:#183f68;border-color:var(--blue)}
+.lab :focus-visible{outline:2px solid #684c9b;outline-offset:3px}
+.lab .strip label,.lab .n{font-weight:600;font-variant-numeric:tabular-nums}.lab .strip{margin-top:11px}
+.lab input{cursor:pointer;width:100%;margin:12px 0 0;accent-color:var(--sea)}
+.lab .plot{font-family:"Times New Roman","Nimbus Roman","Liberation Serif",Times,serif;display:block;width:100%;height:auto;overflow:visible;margin:3px auto 8px;touch-action:manipulation}
+.lab .node{cursor:pointer}.lab .node:hover .halo,.lab .node:focus .halo{stroke:#684c9b;stroke-width:2.1}
+.lab .key{justify-content:center;column-gap:17px;color:var(--fade);font-size:14px;border-bottom:1px solid var(--light);padding:0 0 15px}
+.lab .key i{width:11px;height:11px;background:#aacaed;border:1.25px solid var(--blue);border-radius:50%;display:inline-block;margin-right:5px}
+.lab .key .claude{background:#f9dac9;border-color:var(--orange)}.lab .key .line{height:2px;width:20px;border:0;border-radius:0;margin-bottom:4px;background:#237e6a}.lab .key .same{background:#61758e}
+.lab .numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;padding:15px 0}
+.lab .numbers div{color:var(--fade);font-size:14px}.lab .numbers .n{display:block;color:var(--text);font-size:25px;line-height:1.3}
+.lab .focus{padding:10px 14px;border-radius:6px;background:#f3f6fb;font-size:15px}.lab #what{display:block;margin-top:3px;color:var(--fade)}
+.lab #when{font-size:14px}.lab .small{font-size:14px;color:var(--fade);padding-top:10px}
+.lab #phase{color:var(--sea);font-style:italic}.lab #when{font-style:italic}.lab .n{color:#193e62}.lab .key span{white-space:nowrap}
+@media(max-width:600px){.lab{padding:13px 10px}.lab button,.lab #when{font-size:13px}.lab .key{font-size:13px;column-gap:10px}.lab .numbers div{font-size:13px}.lab .numbers .n{font-size:21px}.lab .focus{font-size:14px}.lab .plot{margin-top:10px}.lab #phase{font-size:14px}}
+</style></head>
+<body><h1>Who opened whose code?</h1><p>Two rounds of the Munich Quant Championship. Move the clock, then select an agent to follow its code reads.</p><div class="lab" id="lab">
+<div class="topline"><div class="seg" aria-label="Select a recorded round"><button id="two" type="button" aria-pressed="true">29 Dec · Two teams</button><button type="button" id="three" aria-pressed="false">27 Dec · Three teams</button></div><button id="reset" type="button">All researchers</button></div>
+<div class="strip"><label for="time">Minute <output id="mins">52</output> / 52</label><span id="phase">Boards open</span></div>
+<input id="time" type="range" min="1" max="52" value="52" step="1" aria-label="Elapsed minutes">
+<div class="strip"><span id="when">Cumulative reads</span><div class="seg"><button id="early" type="button">First 20 min</button><button id="late" type="button">Full run</button></div></div>
+<svg class="plot" id="plot" viewBox="0 0 720 322" role="group" aria-label="Agents connected by recorded code reads. Select an agent for details."></svg>
+<div class="key"><span><i></i>GPT-6.3 Astra</span><span><i class="claude"></i>Claude Opus 5.6</span><span><i class="line same"></i>Same team</span><span><i class="line"></i>Other team</span></div>
+<div class="numbers" aria-live="polite"><div><span class="n" id="total"></span>Code reads</div><div><span class="n" id="across"></span>Cross-team reads</div><div><span class="n" id="pairing"></span>Distinct pairs</div></div>
+<div class="focus"><b id="note">Select a researcher to see who read whose code.</b><span id="what"></span></div>
+<div class="small">Each line represents at least one successful source request. Totals include repeated reads. The two rounds used different markets.</div>
+<noscript>Open this file in a browser with JavaScript enabled, or run python3 experiments/analyse.py to inspect the counts.</noscript>
+</div><footer>Hlieb Dzhuma · MFS · December 2026</footer><script>
+(()=>{
+const events={"two":[[3,"B7","B2"],[3,"B7","B6"],[3,"B7","B4"],[3,"B7","B5"],[6,"A9","A6"],[7,"B9","B3"],[7,"A9","A2"],[8,"A1","A5"],[9,"A1","A2"],[9,"B4","B5"],[9,"A6","A4"],[9,"B4","B3"],[9,"A1","A4"],[11,"A7","A4"],[11,"A7","A1"],[12,"B7","B1"],[14,"B7","B2"],[14,"B8","B3"],[15,"A7","A8"],[15,"A7","A8"],[15,"A7","A6"],[15,"A7","A3"],[16,"B7","B5"],[18,"B7","B8"],[18,"A7","A3"],[19,"A7","A4"],[19,"B7","B5"],[20,"A7","A6"],[20,"A7","A9"],[21,"A7","B7"],[21,"A7","B7"],[21,"B7","A9"],[21,"B3","A9"],[21,"B7","A9"],[21,"A7","A8"],[21,"B9","A9"],[21,"A7","A8"],[21,"A7","B4"],[21,"B3","A4"],[21,"A7","B2"],[21,"B7","A5"],[21,"B3","A3"],[22,"A7","A1"],[23,"A7","B1"],[25,"A7","B6"],[26,"A7","B9"],[27,"A7","B3"],[27,"A7","A2"],[27,"A7","B9"],[27,"A9","B9"],[28,"A1","B3"],[28,"A4","B9"],[28,"A6","B9"],[28,"A4","A1"],[29,"B5","B6"],[29,"A4","A3"],[30,"A4","A2"],[31,"B1","B9"],[31,"B1","B4"],[31,"B1","B7"],[31,"B5","B9"],[31,"B2","B9"],[31,"A7","B9"],[31,"A7","B9"],[32,"B1","B3"],[32,"A6","A8"],[32,"A7","B7"],[32,"A9","B7"],[32,"A4","A8"],[32,"B5","A8"],[32,"B2","A8"],[32,"B1","A8"],[34,"B1","A5"],[36,"B4","A8"],[37,"A7","A8"],[37,"A9","A8"],[37,"A6","A8"],[37,"A7","A8"],[37,"B4","B7"],[37,"B1","B8"],[37,"A6","B8"],[37,"A4","B8"],[37,"B4","B8"],[37,"B5","B8"],[37,"A6","A4"],[37,"A7","B8"],[37,"A7","B8"],[37,"A9","B8"],[39,"A6","B9"],[39,"B4","B9"],[40,"B3","B8"],[40,"B4","B8"],[40,"B3","B7"],[40,"A1","B7"],[41,"A1","B8"],[41,"A1","A7"],[41,"A1","B9"],[41,"B3","B9"],[41,"A1","A8"],[41,"B3","A8"],[41,"B1","A8"],[41,"B3","A7"],[42,"B1","B8"],[42,"A7","A8"],[42,"A9","A8"],[42,"A1","A8"],[42,"B3","A8"],[42,"B1","A8"],[42,"B1","A8"],[43,"A6","A8"],[43,"A5","B8"],[43,"A9","B8"],[43,"A4","B8"],[43,"A9","B7"],[43,"A9","B9"],[43,"A4","A8"],[43,"A5","A8"],[44,"B3","B8"],[44,"B5","B8"],[44,"B3","A8"],[45,"A1","B8"],[45,"A3","B8"],[45,"A4","B7"],[45,"A4","B8"],[46,"B1","B2"],[47,"B4","A8"],[47,"B4","B8"],[48,"B4","B7"],[48,"B3","B7"],[48,"B6","B8"],[48,"A1","B8"],[48,"B5","A8"],[48,"B5","B6"],[48,"B5","B7"],[49,"B5","B8"],[49,"A5","B8"],[49,"A6","B7"],[49,"A5","B7"],[50,"A6","B9"],[50,"A5","B7"],[50,"A4","B9"],[50,"B3","B8"],[50,"A7","B9"],[50,"A9","B9"],[50,"B1","B5"],[50,"A4","B7"],[50,"A7","B7"],[50,"A9","B7"],[51,"B2","B8"],[51,"A6","B8"],[51,"B3","B7"],[51,"B3","A8"],[51,"B3","B6"],[52,"B3","B4"]],"three":[[8,"B8","B4"],[8,"C3","C4"],[8,"B8","B6"],[8,"B8","B2"],[8,"C3","C8"],[8,"B8","B1"],[9,"B8","B7"],[9,"C3","C6"],[9,"B8","B5"],[9,"C3","C2"],[9,"C3","C5"],[10,"A7","A6"],[10,"B2","B3"],[10,"B5","B2"],[11,"B5","B1"],[11,"B5","B4"],[11,"A7","A3"],[11,"A8","A6"],[11,"B5","B6"],[12,"B5","B7"],[12,"C2","C8"],[12,"A5","A2"],[12,"C8","C4"],[12,"A5","A6"],[12,"A5","A1"],[12,"A5","A4"],[13,"C2","C3"],[13,"C1","C3"],[14,"C2","C6"],[14,"A3","A5"],[15,"C4","C8"],[15,"C5","C8"],[16,"B7","B5"],[16,"B2","B1"],[16,"C4","C5"],[17,"A5","A3"],[17,"B7","B8"],[17,"B5","B3"],[17,"C4","C3"],[17,"C4","C1"],[18,"C4","C2"],[18,"B7","B2"],[18,"B7","B3"],[18,"B7","B4"],[19,"B7","B6"],[19,"B7","B1"],[19,"C8","C4"],[19,"C8","C6"],[19,"A1","A4"],[20,"C8","C2"],[20,"A1","A6"],[20,"B2","B1"],[21,"C8","A8"],[21,"C8","C7"],[21,"C8","B5"],[21,"C8","A4"],[21,"C8","A3"],[21,"C8","B3"],[21,"C8","A1"],[21,"C8","B2"],[21,"C8","B4"],[21,"C8","B8"],[21,"C8","C5"],[21,"C8","A2"],[21,"B2","C6"],[21,"C8","A6"],[21,"C8","A5"],[21,"C8","B1"],[21,"B2","C1"],[21,"B2","C3"],[21,"C8","B6"],[21,"A5","C3"],[21,"B2","C8"],[21,"B2","A5"],[22,"C8","B7"],[22,"B2","B7"],[22,"B2","A3"],[23,"B2","C4"],[23,"A8","C6"],[23,"A8","B4"],[23,"A1","C4"],[24,"A1","B6"],[24,"C4","A6"],[24,"C4","C3"],[24,"A8","B1"],[24,"C4","C1"],[24,"C4","C8"],[25,"C4","A1"],[25,"C4","B7"],[26,"C4","B8"],[26,"C4","C7"],[26,"C4","A7"],[26,"A8","A7"],[26,"C4","C8"],[26,"C4","B7"],[26,"C4","B4"],[26,"C4","B2"],[26,"C4","A8"],[26,"C4","C6"],[26,"C3","A8"],[26,"C4","A6"],[26,"C4","C2"],[26,"C4","B3"],[26,"C4","B5"],[26,"C4","C1"],[26,"C4","C3"],[26,"C4","A5"],[26,"C4","C5"],[26,"A8","A5"],[26,"C4","A3"],[26,"C3","C7"],[26,"A8","C7"],[26,"B6","C7"],[26,"B1","C7"],[26,"C4","B6"],[26,"C4","A2"],[26,"C3","A7"],[26,"B2","A7"],[26,"B8","A7"],[26,"C6","A7"],[26,"B8","B7"],[26,"C4","B1"],[26,"C4","A1"],[26,"C4","A4"],[27,"B1","C8"],[28,"A1","C2"],[28,"B6","B8"],[28,"B6","B1"],[28,"A4","A3"],[28,"B6","A1"],[28,"C3","C2"],[28,"B6","C1"],[28,"B6","B7"],[29,"A1","A3"],[29,"B6","C8"],[30,"A6","C7"],[31,"B6","C6"],[31,"B8","B5"],[31,"B8","A3"],[31,"A6","A4"],[32,"A5","C4"],[33,"C4","C7"],[33,"B6","C7"],[33,"C4","C8"],[33,"C4","B7"],[33,"C4","A7"],[33,"B6","C8"],[33,"B6","B7"],[33,"C4","A8"],[33,"B6","A8"],[33,"C4","B8"],[33,"B6","B8"],[33,"C2","C7"],[33,"B7","C7"],[33,"B7","A8"],[33,"B6","A7"],[33,"B7","B8"],[33,"C4","A4"],[33,"C4","C3"],[33,"C4","B3"],[33,"C4","A3"],[33,"C4","A5"],[33,"C4","B5"],[33,"C4","C6"],[33,"C4","B1"],[33,"C4","C1"],[33,"C4","B2"],[33,"B6","B3"],[33,"B6","B5"],[33,"C4","B4"],[33,"A6","C8"],[33,"B7","C8"],[33,"C4","A2"],[33,"B6","B4"],[33,"C4","B6"],[33,"C4","A6"],[34,"B6","B1"],[34,"B6","A4"],[34,"B6","B2"],[34,"A6","A5"],[34,"C4","C5"],[34,"C4","C2"],[35,"B8","B7"],[35,"A1","A3"],[35,"A1","A8"],[35,"A6","A4"],[35,"A6","A2"],[35,"C3","C8"],[35,"A8","C8"],[35,"C2","B5"],[35,"A6","B5"],[35,"A1","A6"],[35,"B6","C1"],[36,"B6","C6"],[36,"B7","C8"],[36,"A8","A4"],[36,"B7","B1"],[37,"A1","A5"],[37,"B7","B3"],[37,"A6","C6"],[37,"A1","A4"],[38,"B7","C1"],[38,"A8","A3"],[38,"A2","B6"],[38,"A2","C2"],[38,"C4","A1"],[38,"A2","C4"],[38,"A2","B2"],[38,"A2","C6"],[38,"A2","A8"],[38,"B7","B2"],[38,"A2","B4"],[38,"A2","A5"],[38,"A2","B5"],[39,"A2","B7"],[39,"A2","C5"],[39,"A2","A3"],[40,"A2","C7"],[40,"C2","B6"],[40,"A2","A4"],[40,"A7","A8"],[40,"A2","C3"],[40,"C2","A6"],[41,"C2","B2"],[41,"A2","C8"],[41,"A7","C8"],[41,"C2","C4"],[41,"A2","B1"],[42,"A2","A1"],[42,"A2","A7"],[42,"A2","A6"],[43,"A7","B4"],[43,"A7","B6"],[43,"A7","C4"],[43,"B7","B5"],[44,"B8","C2"],[44,"A8","A5"],[45,"C7","A1"],[46,"C7","C3"],[47,"C7","C6"],[47,"A5","A4"],[47,"C7","C5"],[47,"A5","A1"],[47,"C7","A2"],[48,"B7","B2"],[49,"C7","C8"],[49,"C7","C8"],[49,"A5","C5"],[49,"A2","A8"],[49,"A2","A1"],[49,"A2","A5"],[50,"A5","A8"],[50,"A2","A4"],[51,"C6","C7"],[51,"C1","C7"],[51,"A2","C7"],[52,"B7","C7"],[52,"B7","C7"],[52,"B8","C7"],[52,"C2","C7"]]}, el=id=>document.getElementById(id);
+let run="two", selected=null;
+function draw(){
+ const n=run==="two"?9:8, groups=run==="two"?"AB":"ABC";
+ const t=Number(el("time").value), svg=el("plot");
+ const narrow=el("lab").clientWidth < 570 && el("lab").clientWidth>0;
+ const compact=narrow&&n===8;
+ const width=compact?590:720, height=compact?552:(n===9?(narrow?352:338):270);
+ const rad=compact?101:(n===9?127:91);
+ svg.setAttribute('viewBox','0 0 '+width+' '+height);
+ const points={},under=[],over=[];
+ for(let k=0;k<groups.length;k++){
+  const cx=compact?[144,446,295][k]:(k+.5)*width/groups.length;
+  const cy=compact?(k===2?398:154):(n===9?(narrow?184:177):140);
+  under.push('<circle cx="'+cx+'" cy="'+cy+'" r="'+(rad+8)+'" fill="#f3f6fb" stroke="#acbdd2" stroke-width="1.2"/>');
+  const labelY=compact&&k===2?cy+rad+36:cy-rad-(narrow?30:26);
+  over.push('<text x="'+cx+'" y="'+labelY+'" fill="#18202a" font-size="'+(narrow?23:19)+'" font-weight="600" text-anchor="middle">Team '+groups[k]+'</text>');
+  for(let i=0;i<n;i++){
+   const angle=(i+1.5)*Math.PI*2/n-Math.PI/2;
+   points[groups[k]+(i+1)]=[cx+Math.cos(angle)*rad,cy+Math.sin(angle)*rad];
+  }
+ }
+ const reads=events[run].filter(([m,a,b])=>m<=t && (!selected||selected===a||selected===b));
+ const cross=reads.filter(([,a,b])=>a[0]!==b[0]);
+ const lines=new Set(), near=new Set(), out=new Set(), incoming=new Set();
+ for(const [,a,b]of reads){
+  if(selected===b)out.add(a);
+  if(selected===a)incoming.add(b);
+  near.add(a);near.add(b);
+  const pair=[a,b].sort().join("-");
+  if(lines.has(pair))continue;
+  lines.add(pair);
+  const [x,y]=points[a],[u,v]=points[b],same=a[0]===b[0];
+  const mx=(x+u)/2,my=(y+v)/2;
+  const bend=Math.abs(y-v)>48?0:(y<height/2?rad*.4:-rad*.4);
+  const via=same?"L":(compact&&Math.abs(v-y)>170?"C"+x+" "+my+" "+u+" "+my+" ":"C"+mx+" "+(y+bend)+" "+mx+" "+(v+bend)+" ");
+  under.push('<path d="M'+x+' '+y+via+u+' '+v+'" stroke="'+(same?'#61758e':'#237e6a')+'" stroke-opacity="'+(selected ? .91:(n===8 ? .35:.51))+'" stroke-width="'+(selected?2.7:1.65)+'" fill="none"/>');
+ }
+ for(const [id,[x,y]]of Object.entries(points)){
+  const isAstra=Number(id.slice(1))<=6, model=isAstra?'GPT-6.3 Astra':'Claude Opus 5.6';
+  const dim=selected&&!near.has(id)&&selected!==id;
+  const picked=selected===id, r=narrow?21:(n===9?18:16);
+  const marker='<circle r="'+r+'" fill="'+(isAstra?'#aacaed':'#f9dac9')+'" stroke="'+(isAstra?'#245889':'#ac5333')+'" stroke-width="1.8"/>';
+  const halo='<circle class="halo" r="'+(r+4)+'" fill="none" stroke="'+(picked?'#684c9b':'none')+'" stroke-width="2"/>';
+  over.push('<g class="node" data-id="'+id+'" role="button" tabindex="0" aria-label="'+id+' '+model+'" aria-pressed="'+picked+'" opacity="'+(dim ? .35:1)+'" transform="translate('+x+' '+y+')"><title>'+id+' · '+model+'</title>'+marker+halo+'<text y=".34em" text-anchor="middle" fill="'+(isAstra?'#173f66':'#75391f')+'" font-size="'+(narrow?18:15)+'" font-weight="600">'+id+'</text></g>');
+ }
+ svg.innerHTML=under.join('')+over.join('');
+ el("two").setAttribute("aria-pressed",run==="two");el("three").setAttribute("aria-pressed",run==="three");
+ el("mins").textContent=t;el("phase").textContent=t<=20?'Private boards':'Boards open';
+ el("when").textContent=selected?'Reads involving '+selected:'Cumulative reads';
+ el("total").textContent=reads.length;el("across").textContent=cross.length;el("pairing").textContent=lines.size;
+ const list=set=>[...set].sort().join(', ')||'none';
+ el("note").textContent=selected?selected+' opened code by '+list(out)+'.':'Select a researcher to see who read whose code.';
+ el("what").textContent=selected?'Readers of '+selected+'’s code · '+list(incoming):t<=20?'Only teammates could exchange code for the first 20 minutes.':new Set(cross.map(r=>r[2])).size+' of '+(groups.length*n)+' researchers have opened code from another team.';
+}
+for(const choice of ["two","three"])el(choice).onclick=()=>{run=choice;selected=null;draw()};
+el("time").oninput=draw;
+el("early").onclick=()=>{el("time").value=20;draw()};
+el("late").onclick=()=>{el("time").value=52;draw()};
+el("reset").onclick=()=>{selected=null;draw()};
+function choose(event){
+ const target=event.target.closest('.node'); if(!target)return;
+ if(event.type==='keydown'){
+  if(!['Enter',' '].includes(event.key))return;
+  event.preventDefault();
+ }
+ const id=target.getAttribute("data-id");
+ selected=selected===id?null:id;draw();
+ if(event.type==='keydown')el('plot').querySelector('[data-id="'+id+'"]').focus();
+}
+el('plot').addEventListener('click',choose);el('plot').addEventListener('keydown',choose);
+window.addEventListener('resize',draw);window.addEventListener('hashchange',draw);
+draw();
+})();
+</script></body></html>

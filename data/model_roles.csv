@@ -1,0 +1,13 @@
+role,model,findings_posted,peer_findings_delivered,peer_source_calls
+free1,astra,29,121,2
+free2,astra,31,36,4
+free3,astra,28,58,3
+free4,astra,32,69,1
+hidden,astra,25,34,3
+structural,astra,28,42,1
+free1,opus,14,176,6
+free2,opus,18,158,4
+free3,opus,16,151,1
+free4,opus,17,209,1
+hidden,opus,22,185,4
+structural,opus,20,197,5
